@@ -261,11 +261,33 @@ if __name__ == "__main__":
     if len(sys.argv) > 1:
         target_file = sys.argv[1]
     else:
-        target_file = "Box.asm" if os.path.exists("Box.asm") else None
+        # Automatically search for Box.asm across common relative paths
+        script_dir = os.path.dirname(os.path.abspath(__file__))
+        candidates = [
+            os.path.join(script_dir, "..", "Part_C", "Box.asm"),
+            os.path.join(script_dir, "Box.asm"),
+            os.path.join(os.getcwd(), "capstone", "Part_C", "Box.asm"),
+            os.path.join(os.getcwd(), "Part_C", "Box.asm"),
+            os.path.join(os.getcwd(), "Box.asm"),
+        ]
+        target_file = None
+        for c in candidates:
+            if os.path.exists(c):
+                target_file = os.path.abspath(c)
+                break
+
+        # If still not found, search recursively around workspace
+        if not target_file:
+            search_base = os.path.abspath(os.path.join(script_dir, ".."))
+            for root, dirs, files in os.walk(search_base):
+                if "Box.asm" in files:
+                    target_file = os.path.join(root, "Box.asm")
+                    break
 
     if not target_file or not os.path.exists(target_file):
         print("Usage: python assembler.py <file.asm>")
         sys.exit(1)
 
+    print(f"Target assembly file: {target_file}")
     success = assemble(target_file)
     sys.exit(0 if success else 1)
